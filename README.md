@@ -3,6 +3,8 @@
 Download YouTube videos as high quality MP4 or MP3 with
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) and ffmpeg.
 
+Pages URL: https://ac1dst4r.github.io/dlp-grab/
+
 ## Run
 
 ```bash
@@ -36,7 +38,8 @@ yt-dlp needs a JavaScript runtime for YouTube's challenges. This project passes
 
 GitHub Pages only serves static files. Downloads need the Node server, because
 yt-dlp and ffmpeg run there. The page can live on Pages while the API runs on
-any host that supports Node.
+any host that supports Node. Right now the Pages copy has no API host set, so
+the Fetch button shows a message that says so.
 
 How it is wired:
 
@@ -44,13 +47,11 @@ How it is wired:
    `https://dlp-grab-api.example.com`.
 2. In the GitHub repo, open Settings -> Secrets and variables -> Actions ->
    Variables, and add a repository variable named `DLP_API_BASE` with that URL.
-3. Push to `main`. The workflow `.github/workflows/pages.yml` writes the URL
-   into `public/config.js` and deploys `public/` to Pages.
-
-Pages URL: `https://<user>.github.io/<repo>/`.
+3. Rerun the Pages workflow (Actions -> Deploy GitHub Pages -> Run workflow).
+   The workflow writes the URL into `public/config.js` and deploys `public/`.
 
 The server allows cross-origin requests. Set `ALLOWED_ORIGIN` to the Pages
-origin (for example `https://ac1dst4r.github.io`) to lock it down.
+origin (`https://ac1dst4r.github.io`) to lock it down.
 
 You can also build the static copy by hand into `docs/`:
 
