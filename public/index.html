@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DLP Grab — Save a YouTube video as MP4 or MP3</title>
+  <meta name="description" content="Paste a YouTube link, pick MP4 or MP3, and the server fetches the file with yt-dlp. No ads, no popups, no sign-up." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141413'/%3E%3Cpath d='M16 7v12m0 0l-5-5m5 5l5-5M9 24h14' stroke='%23FAF9F6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="./">DLP Grab</a>
+      <span class="header-meta">yt-dlp + ffmpeg</span>
+      <a class="header-link" href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener">yt-dlp on GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero: copy on the left, the real tool on the right -->
+    <section class="wrap hero">
+      <div class="hero-copy">
+        <p class="eyebrow">YouTube downloader</p>
+        <h1>Save a YouTube video as an MP4 or an MP3 file.</h1>
+        <p class="lede">
+          Paste a link. The server runs yt-dlp to fetch the video, then ffmpeg to merge or convert it.
+          Use MP4 when you want to watch the video, and MP3 when you only want the sound.
+        </p>
+
+        <dl class="facts">
+          <div>
+            <dt>Cost</dt>
+            <dd>Free. No account, no sign-up.</dd>
+          </div>
+          <div>
+            <dt>Input</dt>
+            <dd>Public and unlisted YouTube videos, and Shorts.</dd>
+          </div>
+          <div>
+            <dt>Output</dt>
+            <dd>MP4 up to 4K, or MP3 up to 320 kbps.</dd>
+          </div>
+          <div>
+            <dt>Storage</dt>
+            <dd>Files leave the server 20 minutes after the download starts.</dd>
+          </div>
+        </dl>
+      </div>
+
+      <section class="tool" id="downloader" aria-label="Downloader">
+        <div class="tool-bar">
+          <span class="label">Download a video</span>
+          <span class="status" id="status" data-state="idle">Idle</span>
+        </div>
+
+        <form class="tool-block" id="url-form" novalidate>
+          <label class="field-label" for="url-input">YouTube link</label>
+          <div class="input-line">
+            <input id="url-input" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" spellcheck="false" />
+            <button type="button" class="paste-btn" id="paste-btn">Paste</button>
+          </div>
+          <p class="hint">Accepts youtube.com/watch, youtu.be, music.youtube.com, and /shorts/ links.</p>
+          <p class="error" id="error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary" id="fetch-btn">Fetch video</button>
+        </form>
+
+        <div class="tool-block" id="video-block" hidden>
+          <span class="label">Video</span>
+          <div class="video">
+            <div class="thumb-wrap">
+              <img id="thumb" alt="" loading="lazy" />
+            </div>
+            <div class="video-meta">
+              <p class="video-title" id="video-title"></p>
+              <p class="video-sub" id="video-sub"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="tool-block" id="options" hidden>
+          <span class="label">Format</span>
+          <div class="seg" role="radiogroup" aria-label="Format">
+            <button type="button" class="seg-btn active" data-format="mp4" role="radio" aria-checked="true">MP4 · Video</button>
+            <button type="button" class="seg-btn" data-format="mp3" role="radio" aria-checked="false">MP3 · Audio</button>
+          </div>
+
+          <label class="field-label gap-top" for="quality" id="quality-label">Video quality</label>
+          <div class="select-wrap">
+            <select id="quality"></select>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="download-btn">Download MP4</button>
+        </div>
+
+        <div class="tool-block" id="progress-box" hidden>
+          <div class="progress-top">
+            <span class="progress-stage" id="stage-label">Starting</span>
+            <span class="mono" id="percent-label">0%</span>
+          </div>
+          <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+          <div class="progress-foot">
+            <span class="mono" id="speed-label"></span>
+            <span class="mono" id="eta-label"></span>
+          </div>
+
+          <div class="ready" id="ready-box" hidden>
+            <p class="ready-name" id="ready-name"></p>
+            <a class="btn btn-outline" id="ready-link" href="#">Save file again</a>
+            <p class="hint" id="ready-hint">The save should start on its own. If your browser blocks it, use the button.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- How it runs -->
+    <section class="wrap section" id="how">
+      <div class="section-intro">
+        <p class="eyebrow">How it runs</p>
+        <h2>What happens after you paste a link</h2>
+        <p>Three steps, all on the server. Your browser never talks to YouTube.</p>
+      </div>
+      <ol class="runbook">
+        <li>
+          <h3>Fetch video</h3>
+          <p>yt-dlp reads the video page and returns the title, channel, length, and the tallest stream it can offer. No file is downloaded yet, so you can check the link before you commit.</p>
+        </li>
+        <li>
+          <h3>Pick a format</h3>
+          <p>MP4 takes the best video stream and the best audio stream and joins them into one file. MP3 takes the audio only, converts it, and writes the title, artist, and cover image into the file.</p>
+        </li>
+        <li>
+          <h3>Download</h3>
+          <p>The bar shows percent, speed, and time left. When the file is ready, your browser saves it. The server keeps the file for 20 minutes after the job starts, then deletes it.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Formats -->
+    <section class="wrap section" id="formats">
+      <div class="section-intro">
+        <p class="eyebrow">Output</p>
+        <h2>What you get</h2>
+        <p>Two containers. No extra encoders, no re-encode passes beyond what the format needs.</p>
+      </div>
+      <div class="formats-body">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Format</th>
+                <th scope="col">Streams</th>
+                <th scope="col">Quality options</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">MP4</th>
+                <td>H.264 video + AAC audio, joined into one <code>.mp4</code></td>
+                <td>Best available up to 4K, or 2160p, 1440p, 1080p, 720p, 480p</td>
+              </tr>
+              <tr>
+                <th scope="row">MP3</th>
+                <td>MP3 audio with title, channel, and cover image embedded</td>
+                <td>Best available, or 320, 256, 192, 128 kbps</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="code-caption">The yt-dlp commands behind each button, shortened:</p>
+        <pre class="code"><code># MP4
+yt-dlp -f "bv*[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/…" \
+       --merge-output-format mp4 --remux-video mp4 URL
+
+# MP3
+yt-dlp -x --audio-format mp3 --audio-quality 320K \
+       --embed-metadata --embed-thumbnail URL</code></pre>
+      </div>
+    </section>
+
+    <!-- Limits -->
+    <section class="wrap section" id="limits">
+      <div class="section-intro">
+        <p class="eyebrow">Limits</p>
+        <h2>Where it stops working</h2>
+        <p>These cases fail on purpose or fail upstream. You get a plain message in the panel, not a silent spinner.</p>
+      </div>
+      <dl class="limits">
+        <div>
+          <dt>Playlists</dt>
+          <dd>Only the video in the link is saved. A playlist link saves its first video and ignores the rest.</dd>
+        </div>
+        <div>
+          <dt>Live streams</dt>
+          <dd>Not supported. Wait until the stream is saved as a normal video.</dd>
+        </div>
+        <div>
+          <dt>Age-restricted and members-only videos</dt>
+          <dd>YouTube asks for a sign-in check from this server. These links usually fail, even with cookies set.</dd>
+        </div>
+        <div>
+          <dt>Quality that does not exist</dt>
+          <dd>If the video has no stream at the height you picked, yt-dlp saves the closest lower one. A 360p upload cannot become 1080p.</dd>
+        </div>
+        <div>
+          <dt>Non-YouTube links</dt>
+          <dd>Rejected before yt-dlp runs. Only youtube.com, youtu.be, music.youtube.com, and youtube-nocookie.com links are accepted.</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <!-- Bottom: the No-Ads Promise and the colophon -->
+  <section class="promise-band" id="promise">
+    <div class="wrap promise-inner">
+      <div>
+        <p class="eyebrow">The No-Ads Promise</p>
+        <h2>No ads. No popups. No trackers.</h2>
+      </div>
+      <div class="promise-copy">
+        <p>
+          This site has no ad slots, no popups, no redirects, and no analytics scripts. No element covers the page while the download runs.
+          You click the button and the file comes to you. If an ad ever shows up here, the site is broken. Tell the owner.
+        </p>
+      </div>
+    </div>
+    <div class="wrap colophon">
+      <p>DLP Grab runs <a href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener">yt-dlp</a> and ffmpeg on one server. Save only videos you own or have permission to use.</p>
+      <p class="mono">MP4 · MP3</p>
+    </div>
+  </section>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
