@@ -1,0 +1,15 @@
+{
+  "name": "dlp-grab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Download YouTube videos as high quality MP4 or MP3 with yt-dlp.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "pages": "node scripts/build-pages.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
